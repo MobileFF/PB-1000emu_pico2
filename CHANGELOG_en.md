@@ -7,6 +7,33 @@ date heading instead of a version number or "Unreleased" marker.
 
 ---
 
+## 2026-11-28
+
+### Added
+
+- **Bluetooth keyboard support (Pico 2 W only)** (`mp/bt_keyboard.py`, `mp/emulator_menu_bt.py`,
+  `src/modbt_sm.c`, `src/modbt_classic.c`): BLE and Bluetooth Classic keyboards can be paired and used.
+  Pairing is done from the new **Bluetooth** category of the Win+F7 menu, with the passkey or PIN shown
+  on the LCD. Up to 4 keyboards are remembered on the Pico (`/bt_keyboards.json`) and reconnect by
+  themselves when a key is pressed. Without a USB keyboard, `[bluetooth] pair_on_boot = true` in
+  `pb1000.ini` opens the pairing screen at boot. See "Bluetooth Keyboards" in the
+  [Usage Guide](doc/usage_guide_en.md).
+- **`[bluetooth]` section in `pb1000.ini`**: `enable` (default `true`) and `pair_on_boot` (default
+  `false`). See the [Configuration Guide](doc/config_guide_en.md).
+- **`hd61700.inject_usb_key(code, pressed)` and `hd61700.inject_kbd_report(buf)`**: enter a USB HID key
+  code, or an 8-byte boot keyboard report, through the same keymap as a USB keyboard.
+
+### Changed
+
+- **The Pico 2 W firmware now includes Bluetooth** (`src/micropython.cmake`): it used to be left out to
+  save RAM. It costs about 11 KB of GC heap; build with `-DPB1000_ENABLE_BT=OFF` to leave it out (see
+  the [Build Guide](doc/build_guide_en.md)). The plain Pico 2 firmware is unchanged.
+- **BTstack added to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)**: the BTstack library linked
+  into the Pico 2 W firmware, and its license terms (including Raspberry Pi's licence for its
+  products).
+
+---
+
 ## 2026-11-14
 
 ### Changed

@@ -57,6 +57,7 @@ mp/
   emulator_menu_debug.py  # Hook Status / CPU Status (same reason)
   emulator_menu_display_actions.py # Display category handlers (same reason)
   emulator_menu_system_actions.py  # System category's Reset/Reboot/NEW ALL/speed settings (same reason)
+  emulator_menu_bt.py     # Bluetooth category and pairing screen (Pico 2 W)
   funckey_bar.py          # On-screen function key bar
   boot_session.py         # Profile selection UI
   boot_status.py          # Boot status overlay (boot-time only -- [overlay])
@@ -74,6 +75,7 @@ mp/
   md100_link.py           # Virtual FDD (MD-100) command/data protocol
   md100_volume.py         # MD-100 disk file-system layer
   ntp_sync.py             # NTP time sync over WiFi
+  bt_keyboard.py          # Bluetooth keyboard (BLE and Classic) connections and pairing records (Pico 2 W)
   debug.py                # REPL CPU/register debug helpers
   ext/                    # Extension API modules (auto-loaded)
 
@@ -123,6 +125,8 @@ The central module for CPU control and all peripheral I/O.
 | `get_held_cursor_key()` | Return the physically-held cursor key scancode (0 = none) |
 | `steer_next_key_int(row)` | Steer the next KEY_INT to a specific row and fire it immediately |
 | `process_usb_key(scancode, pressed)` | Manual test hook to inject a single key event into the C core. Actual USB HID report parsing happens entirely inside `usb_host_core.c` and never goes through this module |
+| `inject_usb_key(code, pressed)` | Press / release a USB HID key code through the same keymap as a USB keyboard |
+| `inject_kbd_report(buf)` | Enter an 8-byte boot keyboard report, turned into presses / releases by diffing with the previous one (used by Bluetooth keyboards; state separate from the USB keyboard's; `bytes(8)` releases every key) |
 | `build_time()` | Return the firmware build date/time string |
 | `set_debug(bool)` | Enable/disable CPU instruction trace |
 | `set_key_debug(bool)` | Enable/disable key input trace |
@@ -215,6 +219,37 @@ none of the 64-dot-specific logic lives in the core. LCD state access reuses the
 `dotds64.dotds_hook`/`char_hook` as call hooks. On older firmware where the module doesn't exist,
 it catches the `ImportError` and falls back automatically to the Python implementations
 (`_dotds_override()`/`_char_display_override()`).
+
+### `bt_sm` module (`src/modbt_sm.c`)
+
+BLE pairing helper for `mp/bt_keyboard.py` (Pico 2 W only; an empty stub on other boards).
+MicroPython's BTstack binding does not answer the Security Manager's user-response events and keeps
+pairing data in RAM only; this module fills those gaps.
+
+| Function | Description |
+| --- | --- |
+| `init()` | Register the event handlers. Call after `BLE().active(True)`. `False` on firmware without pairing support |
+| `passkey()` | Passkey for the user to type on the keyboard (-1 if none). Just Works and numeric comparison are confirmed automatically |
+| `status()` | `(confirms, pairing status, reason, disconnect reason, encryption status)`. Encryption status 0x06 means the peer lost its keys |
+| `bonds()` / `bond_add(bond)` / `bond_remove(addr_type, addr)` | Export / restore / remove entries of BTstack's LE device DB (saving to `/bt_keyboards.json` is done in Python) |
+| `log()` / `log_clear()` | Recent HCI/SM events with timestamps, for diagnosis |
+
+### `bt_classic` module (`src/modbt_classic.c`)
+
+Bluetooth Classic HID keyboard host (BTstack's `hid_host`; Pico 2 W only), running on the BTstack
+instance started by MicroPython's `bluetooth` module. Input reports are decoded with the keyboard's HID
+descriptor into the 8-byte boot layout and entered through the same path as
+`hd61700.inject_kbd_report()`. Link keys are held in a 4-entry DB in this module; Python saves them.
+
+| Function | Description |
+| --- | --- |
+| `available()` / `init()` | Whether Classic is built in / initialise (after `BLE().active(True)`) |
+| `pair(on)` | Start / stop searching for and pairing a keyboard (devices whose Class of Device is keyboard only) |
+| `set_connectable(on)` | Accept reconnections from paired keyboards (page scan) |
+| `state()` / `peer()` / `disconnect()` | State (0 idle, 1 searching, 2 connecting, 3 connected) / peer `(addr, name)` / disconnect |
+| `passkey()` / `pin()` | Passkey (SSP) / PIN (legacy pairing) to show |
+| `keys()` / `key_add(addr, key, type)` / `key_remove(addr)` | Export / restore / remove link keys |
+| `status()` / `last_report()` | Diagnostics |
 
 ---
 

@@ -1,8 +1,9 @@
 # PB-1000 Emulator for Raspberry Pi Pico 2
 
 A Casio PB-1000 pocket computer emulator running on Raspberry Pi Pico 2 (RP2350).
-**Raspberry Pi Pico 2 W is recommended** (a plain Pico 2 also works, except NTP time sync,
-which requires the W's WiFi chip; every other feature is unaffected).
+**Raspberry Pi Pico 2 W is recommended** (a plain Pico 2 also works, except NTP time sync, PC
+Link over WiFi and Bluetooth keyboards, which need the W's radio chip; every other feature is
+unaffected).
 
 ## Overview
 
@@ -13,7 +14,7 @@ This project emulates the Casio PB-1000 pocket computer, which is equipped with 
 - **High-Performance CPU Core**: HD61700 instruction set implemented in C.
 - **MicroPython Framework**: Peripheral logic written in MicroPython, allowing easy customization.
 - **Modern Display Support**: ILI9341 (320x240) or ST7796 (480x320) TFT LCD, selectable via `pb1000.ini`, with touch interface (XPT2046).
-- **External Keyboard**: Supports HID USB keyboards (Host mode).
+- **External Keyboard**: Supports HID USB keyboards (Host mode) and Bluetooth keyboards (BLE / Classic, Pico 2 W only).
 - **Storage**: SD Card support for saving/restoring RAM states, screenshots, and virtual FDD disk image operations.
 - **State Management**: Save/Load state functionality for RAM and registers.
 - **Communication**: Virtual RS-232C support via PIO UART.
@@ -27,7 +28,7 @@ This project emulates the Casio PB-1000 pocket computer, which is equipped with 
 
 ## Quick Start
 
-1.  **Hardware**: Prepare a Raspberry Pi Pico 2 W (recommended -- a plain Pico 2 also works, minus NTP time sync), an ILI9341 or ST7796 LCD, and (optional) SD card module. See [Hardware Guide](doc/hardware_guide_en.md) for details.
+1.  **Hardware**: Prepare a Raspberry Pi Pico 2 W (recommended -- a plain Pico 2 also works, minus NTP time sync, WiFi and Bluetooth keyboards), an ILI9341 or ST7796 LCD, and (optional) SD card module. See [Hardware Guide](doc/hardware_guide_en.md) for details.
 2.  **Build**: Compile the custom MicroPython firmware. See [Build Guide](doc/build_guide_en.md).
 3.  **Flash**: Copy the generated `firmware_pb1000_pico2w.uf2` (Pico 2 W) or `firmware_pb1000_pico2.uf2` (plain Pico 2) to your Pico 2, matching your hardware.
 4.  **Setup**: Upload the Python files from `mp/` and your ROM images to `/roms/` or `/sd/`. See [Usage Guide](doc/usage_guide_en.md).

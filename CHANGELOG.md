@@ -7,6 +7,31 @@ push される運用のため、バージョン番号や「未リリース」の
 
 ---
 
+## 2026-11-28
+
+### 追加
+
+- **Bluetooth キーボード対応（Pico 2 W のみ）**（`mp/bt_keyboard.py`・`mp/emulator_menu_bt.py`・
+  `src/modbt_sm.c`・`src/modbt_classic.c`）: BLE と Bluetooth Classic のキーボードを登録して使えるように
+  した。登録は Win+F7 メニューの新しいカテゴリ **Bluetooth** から行い、パスキーまたは PIN は液晶に表示
+  される。最大4台を Pico 本体（`/bt_keyboards.json`）に記憶し、次回からはキーを押せば自動で再接続する。
+  USB キーボードがない場合は `pb1000.ini` の `[bluetooth] pair_on_boot = true` で、起動時にペアリング
+  画面を開ける。詳細は [Usage Guide](doc/usage_guide.md) の「Bluetooth キーボード」参照。
+- **`pb1000.ini` に `[bluetooth]` セクションを追加**: `enable`（既定 `true`）、`pair_on_boot`（既定
+  `false`）。詳細は [設定ファイルガイド](doc/config_guide.md) 参照。
+- **`hd61700.inject_usb_key(code, pressed)`・`hd61700.inject_kbd_report(buf)`**: USB HID のキーコード、
+  または 8 バイトのブートキーボードレポートを、USB キーボードと同じキーマップ経由で入力する。
+
+### 変更
+
+- **Pico 2 W 版ファームウェアに Bluetooth を組み込んだ**（`src/micropython.cmake`）: これまでは RAM 節約の
+  ため無効にしていた。組み込みにより GC ヒープが約 11KB 減る。不要な場合は `-DPB1000_ENABLE_BT=OFF` で
+  ビルドする（[Build Guide](doc/build_guide.md) 参照）。無印 Pico 2 版は変わらない。
+- **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) に BTstack を追記**: Pico 2 W 版ファームウェアに
+  リンクされる BTstack と、そのライセンス（Raspberry Pi 製品向けの使用許諾を含む）を記載した。
+
+---
+
 ## 2026-11-14
 
 ### 変更

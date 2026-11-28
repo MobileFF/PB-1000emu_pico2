@@ -121,6 +121,12 @@ make BOARD=RPI_PICO2_W USER_C_MODULES="$USER_C_MODULES" WERROR=0 -j$(nproc)
 デフォルトでビルドされます（`src/micropython.cmake` の `option(USE_PIO_USB ... ON)`）。
 配線は [Hardware Guide](hardware_guide.md) の「8. USB キーボード」を参照してください。
 
+Pico 2 W（`BOARD=RPI_PICO2_W`）向けには、**Bluetooth キーボード対応（BLE・Classic）**も既定で組み込まれます
+（`src/micropython.cmake` の `PB1000_ENABLE_BT`・`PB1000_ENABLE_BT_CLASSIC`。どちらも RPI_PICO2_W
+では既定 ON、他のボードでは OFF）。組み込むと GC ヒープが約 11KB 減ります。外す場合は、下記の
+`USE_PIO_USB=OFF` と同じく cmake の設定を別コマンドで行い、`-DPB1000_ENABLE_BT=OFF`（Classic だけ
+外す場合は `-DPB1000_ENABLE_BT_CLASSIC=OFF`）を指定してください。
+
 **従来方式（ネイティブ USB ホスト専用、USB-C ポートはキーボード専用）でビルドする場合**:
 
 **`CMAKE_ARGS="..."` を `make` のコマンドラインで直接指定しないこと。** GNU Make の

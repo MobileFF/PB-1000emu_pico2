@@ -150,6 +150,24 @@ def main():
             print(f"REPL UART disable failed: {_e}")
             sys.print_exception(_e)
 
+    # Step 2b: Bluetooth keyboard (Pico 2 W Bluetooth firmware only).
+    # Started only when a keyboard is remembered (it then reconnects in the
+    # background, usable from the profile picker on) or [bluetooth]
+    # pair_on_boot is set. Started before the USB host, the order tested on
+    # real hardware. ImportError = firmware without Bluetooth.
+    bt_kbd = None
+    try:
+        import bt_keyboard
+        bt_kbd = bt_keyboard.boot_start(global_cfg)
+        if bt_kbd is not None:
+            print("Bluetooth keyboard: started (%d remembered)" % len(bt_kbd.keyboards()))
+    except ImportError:
+        pass
+    except Exception as _e:
+        print(f"Bluetooth keyboard unavailable: {_e}")
+        sys.print_exception(_e)
+        bt_kbd = None
+
     # Step 3: Early USB keyboard init — must precede profile UI so keys are accepted
     _enable_usb_kbd = get_bool(global_cfg, "keyboard", "enable_usb_kbd")
     init_usb_keyboard_early(
@@ -375,6 +393,9 @@ def main():
         profile_dir=profile_dir,
         config=cfg,
     )
+    if bt_kbd is not None:
+        # Connected / disconnected / paired notices as a toast.
+        bt_kbd.on_event = lambda text: system.set_status(text, 3000)
     gc.collect()
     print("[MEM] after  create_system (pb1000.py + [ext] loader): free=%d alloc=%d" %
           (gc.mem_free(), gc.mem_alloc()))
@@ -851,6 +872,25 @@ def main():
             sys.print_exception(_e)
             ram_autosave = None
         gc.collect()
+
+    # [bluetooth] pair_on_boot: if no remembered keyboard is connected by
+    # now, open the pairing screen, so a user with only a Bluetooth
+    # keyboard can register one (first time, or after the keyboard lost
+    # its pairing). A remembered keyboard connecting closes the screen.
+    if bt_kbd is not None and bt_kbd.pair_on_boot:
+        bt_kbd.pair_on_boot = False
+        _t0 = time.ticks_ms()
+        while (bt_kbd.state not in (bt_keyboard.IDLE, bt_keyboard.SCANNING, bt_keyboard.READY)
+               and time.ticks_diff(time.ticks_ms(), _t0) < 5000):
+            time.sleep_ms(50)   # a connection is being set up; let it finish
+        if bt_kbd.connected_name is None:
+            try:
+                from emulator_menu import show_bt_pairing
+                show_bt_pairing(system, display, fkbar, bt_kbd, boot_status)
+            except Exception as _e:
+                print(f"Bluetooth pairing screen failed: {_e}")
+                sys.print_exception(_e)
+            gc.collect()
 
     try:
         while True:

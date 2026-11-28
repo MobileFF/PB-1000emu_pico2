@@ -35,6 +35,7 @@ freeze(
     [
         "boot_session.py",
         "boot_status.py",
+        "bt_keyboard.py",
         "clock_overlay.py",
         "config.py",
         "debug.py",
@@ -42,6 +43,7 @@ freeze(
         "display_init.py",
         "draw_text.py",
         "emulator_menu.py",
+        "emulator_menu_bt.py",
         "emulator_menu_capture.py",
         "emulator_menu_debug.py",
         "emulator_menu_display_actions.py",

@@ -34,7 +34,7 @@ to its default on the next boot.
 
 ## 2. Menu Layout
 
-The EMULATOR MENU has four categories plus **Exit**. Selecting a category opens its own
+The EMULATOR MENU has four categories (five on a Pico 2 W, with Bluetooth) plus **Exit**. Selecting a category opens its own
 sub-menu.
 
 ```
@@ -43,6 +43,7 @@ sub-menu.
 ├─ Storage   (save/load disk, RAM, and screen state)
 ├─ Display   (colors and resolution)
 ├─ System    (system info and reset-related actions)
+├─ Bluetooth (pair and remove Bluetooth keyboards; Pico 2 W only)
 └─ Exit      (close the menu)
 ```
 
@@ -160,7 +161,23 @@ the System sub-menu.
 
 ---
 
-## 7. Troubleshooting
+## 7. Bluetooth (Bluetooth keyboards, Pico 2 W only)
+
+| Item | What it does |
+| :--- | :--- |
+| **Connected: (name) / Not connected** | The connected Bluetooth keyboard. The badge is `ON` while Bluetooth is running |
+| **Pair New Keyboard** | Open the screen for pairing a new keyboard |
+| **Remove (name)** | Forget a paired keyboard (with a confirmation screen). The badge shows the end of its address |
+
+**Pair New Keyboard** opens the pairing screen. Put the keyboard in pairing mode; if a passkey (6
+digits) or PIN (4 digits) appears, type it on the keyboard and press Enter. When pairing succeeds the
+screen shows "Paired: (name)" and returns to the menu. Pairing ends after 3 minutes without a
+keyboard; ESC on a USB keyboard cancels it. See "Bluetooth Keyboards" in `usage_guide_en.md` for the
+full picture.
+
+---
+
+## 8. Troubleshooting
 
 - **Lost track of which menu level you're on?** Keep pressing ESC — it always steps you back to
   the top-level menu (sub-menu → top-level menu). To close the top-level menu itself, select

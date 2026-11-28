@@ -161,6 +161,15 @@ licenses apply to the resulting `firmware.uf2` binary:
 | [MicroPython](https://github.com/micropython/micropython) | MIT License | github.com/micropython/micropython |
 | [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) | BSD-3-Clause | github.com/raspberrypi/pico-sdk |
 | [TinyUSB](https://github.com/hathach/tinyusb) | MIT License | github.com/hathach/tinyusb |
+| [BTstack](https://github.com/bluekitchen/btstack) (Pico 2 W firmware only) | BlueKitchen license; used under Raspberry Pi's licence for its products (see below) | github.com/bluekitchen/btstack (via MicroPython's `lib/btstack`) |
+
+**BTstack** (Copyright (C) 2009 BlueKitchen GmbH) is linked into the Pico 2 W firmware for
+Bluetooth keyboards (`src/modbt_sm.c`, `src/modbt_classic.c`, and MicroPython's `bluetooth` module).
+BTstack's own license (`lib/btstack/LICENSE` in MicroPython) allows redistribution only for
+non-commercial purposes. Raspberry Pi Ltd additionally grants users of its products, including the
+Pico 2 W, a licence to use, modify and distribute BTstack with those products (pico-sdk
+`src/rp2_common/pico_btstack/LICENSE.RP`). The plain Pico 2 and RP2350-PiZero firmware do not
+include BTstack.
 
 ---
 

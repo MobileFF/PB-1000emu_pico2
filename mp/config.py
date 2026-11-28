@@ -85,6 +85,10 @@ _DEFAULTS = {
         "ssid": "",
         "password": "",
     },
+    "bluetooth": {
+        "enable": "true",          # reconnect to remembered BLE keyboards (Pico 2 W)
+        "pair_on_boot": "false",   # pairing screen at boot if no remembered one connected
+    },
     "ntp": {
         "enable": "true",
         "server": "pool.ntp.org",

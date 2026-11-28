@@ -330,7 +330,7 @@ line across the vertical middle.
 **Known limitations**:
 
 - There is no WiFi, so no NTP time sync. PB-1000's own clock runs on from the time saved in the
-  RAM profile.
+  RAM profile. Bluetooth keyboards cannot be used either.
 - The overlay layer (menus etc.) shows up to 16 colors at a time; further colors are shown as the
   nearest of those.
 
