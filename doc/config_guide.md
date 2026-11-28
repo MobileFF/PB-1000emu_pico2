@@ -355,6 +355,25 @@ NTP同期が終わる前の時刻を見せても、WiFi接続＋NTP応答待ち�
 
 ---
 
+## 16. `[bluetooth]`
+
+Bluetooth キーボード（Pico 2 W のみ）。使い方は [Usage Guide](usage_guide.md) の「Bluetooth キーボード」参照。
+
+| キー | デフォルト | 説明 |
+| --- | --- | --- |
+| `enable` | `true` | `false` にすると Bluetooth キーボードを一切使わない（Bluetooth を起動しない） |
+| `pair_on_boot` | `false` | 起動完了時に登録済みのキーボードがつながっていなければ、ペアリング画面を開く。USB キーボードを持っていない場合の、最初の登録や再登録に使う |
+
+Bluetooth は、登録済みのキーボードがあるか `pair_on_boot = true` のときだけ起動します
+（どちらでもなければ RAM も消費しません）。登録・削除は Win+F7 メニューの Bluetooth で行い、
+登録内容は `pb1000.ini` ではなく Pico 本体の `/bt_keyboards.json` に保存されます。
+このセクションは `/pb1000.ini` と `/sd/pb1000.ini` から読まれ、プロファイル別の `pb1000.ini` は
+反映されません（プロファイル選択より前に使うため）。
+
+実装: `mp/bt_keyboard.py`、`mp/emulator_menu_bt.py`、`mp/main_entry.py`。
+
+---
+
 ## 参考
 
 - 個別機能の使い方: `usage_guide.md`

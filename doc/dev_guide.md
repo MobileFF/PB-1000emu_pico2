@@ -55,6 +55,7 @@ mp/
   emulator_menu_debug.py  # Hook Status・CPU Status（同上）
   emulator_menu_display_actions.py # Display カテゴリの各ハンドラ（同上）
   emulator_menu_system_actions.py  # System カテゴリの Reset/Reboot/NEW ALL/速度設定（同上）
+  emulator_menu_bt.py     # Bluetooth カテゴリとペアリング画面（Pico 2 W）
   funckey_bar.py          # 画面下部ファンクションキーバー
   boot_session.py         # プロファイル選択 UI
   boot_status.py          # 起動ステータスオーバーレイ（起動中のみ・[overlay]）
@@ -72,6 +73,7 @@ mp/
   md100_link.py           # 仮想 FDD (MD-100) コマンド/データプロトコル
   md100_volume.py         # MD-100 ディスクのファイルシステム層
   ntp_sync.py             # WiFi 経由 NTP 時刻同期
+  bt_keyboard.py          # Bluetooth キーボード（BLE・Classic）の接続・登録管理（Pico 2 W）
   debug.py                # REPL 向け CPU/レジスタデバッグ補助
   ext/                    # 拡張 API モジュール（自動ロード）
 
@@ -121,6 +123,8 @@ CPU コアの制御と周辺 I/O 全般を担う中心モジュール。主な A
 | `get_held_cursor_key()` | 現在物理的に押下中のカーソルキースキャンコードを返す（0=なし） |
 | `steer_next_key_int(row)` | 次の KEY_INT を指定行に向け即時発火させる（カーソルリピートで使用） |
 | `process_usb_key(scancode, pressed)` | キーイベントを手動で C コアへ投入するテスト用フック（実際の USB HID レポート解析は `usb_host_core.c` が C 内部で直接処理しており、このモジュールを経由しない） |
+| `inject_usb_key(code, pressed)` | USB HID キーコードの押下・解放を、USB キーボードと同じキーマップ経由で入力する |
+| `inject_kbd_report(buf)` | 8 バイトのブートキーボードレポートを前回との差分で押下・解放に変換して入力する（Bluetooth キーボードが使用。USB キーボードとは別に状態を持つ。`bytes(8)` で全キーを解放） |
 | `build_time()` | ファームウェアのビルド日時文字列を返す |
 
 ### `lcd_c` モジュール（`src/modlcd_controller.c`）
@@ -206,6 +210,37 @@ LCD 側の状態アクセスは既存の `lcd_c_get_state()`（`modlcd_controlle
 `dotds64.dotds_hook`/`char_hook` を call_hook として登録する。モジュールが存在しない
 （古い）ファームウェアでは `ImportError` を捕捉し、Python実装（`_dotds_override()`/
 `_char_display_override()`）に自動フォールバックする。
+
+### `bt_sm` モジュール（`src/modbt_sm.c`）
+
+`mp/bt_keyboard.py` 用の BLE ペアリング補助（Pico 2 W のみ。他のボードでは何もしない空の実装）。
+MicroPython の BTstack 版は Security Manager のユーザー応答イベントに応答せず、ペアリング情報も
+RAM にしか持たないため、その不足分をここで補う。
+
+| 関数 | 説明 |
+| --- | --- |
+| `init()` | イベントハンドラを登録する。`BLE().active(True)` の後に呼ぶ。ペアリング機能がないファームウェアでは `False` |
+| `passkey()` | キーボードで入力してもらうパスキー（なければ -1）。Just Works と数値比較は自動で承認する |
+| `status()` | `(承認回数, ペアリング結果, 理由, 切断理由, 暗号化結果)`。暗号化結果 0x06 は、相手が鍵を失っていることを示す |
+| `bonds()` / `bond_add(bond)` / `bond_remove(addr_type, addr)` | BTstack の LE デバイス DB の書き出し・復元・削除（`/bt_keyboards.json` への保存は Python 側） |
+| `log()` / `log_clear()` | 直近の HCI/SM イベント（時刻つき）。調査用 |
+
+### `bt_classic` モジュール（`src/modbt_classic.c`）
+
+Bluetooth Classic の HID キーボードホスト（BTstack の `hid_host`。Pico 2 W のみ）。
+MicroPython の `bluetooth` モジュールが起動した BTstack の上で動く。受信したレポートは
+HID 記述子で解析して 8 バイトのブート形式にそろえ、`hd61700.inject_kbd_report()` と同じ経路で
+入力する。リンクキーはこのモジュール内の DB（4件）に持ち、保存は Python 側が行う。
+
+| 関数 | 説明 |
+| --- | --- |
+| `available()` / `init()` | Classic 対応の有無 / 初期化（`BLE().active(True)` の後） |
+| `pair(on)` | キーボードの検索とペアリングの開始・停止（機器種別がキーボードの機器のみ） |
+| `set_connectable(on)` | 登録済みキーボードからの再接続を受け付けるか（ページスキャン） |
+| `state()` / `peer()` / `disconnect()` | 状態（0 待機、1 検索中、2 接続中、3 接続済み）/ 接続相手 `(addr, name)` / 切断 |
+| `passkey()` / `pin()` | 表示するパスキー（SSP）/ PIN（旧方式） |
+| `keys()` / `key_add(addr, key, type)` / `key_remove(addr)` | リンクキーの書き出し・復元・削除 |
+| `status()` / `last_report()` | 診断用 |
 
 ---
 

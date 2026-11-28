@@ -364,6 +364,25 @@ loop), `mp/ntp_sync.py` (writes to the TIME$/DATE$ addresses).
 
 ---
 
+## 16. `[bluetooth]`
+
+Bluetooth keyboards (Pico 2 W only). See "Bluetooth Keyboards" in the [Usage Guide](usage_guide_en.md).
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enable` | `true` | `false` turns Bluetooth keyboards off entirely (Bluetooth is not started) |
+| `pair_on_boot` | `false` | At the end of boot, open the pairing screen if no remembered keyboard is connected. For pairing the first keyboard, or pairing again, without a USB keyboard |
+
+Bluetooth is started only when a keyboard is remembered or `pair_on_boot = true` (otherwise it uses
+no RAM). Keyboards are paired and removed from the Win+F7 menu's Bluetooth category and remembered in
+`/bt_keyboards.json` on the Pico's flash, not in `pb1000.ini`. This section is read from
+`/pb1000.ini` and `/sd/pb1000.ini`; a per-profile `pb1000.ini` is not applied (it is needed before
+the profile is chosen).
+
+Implementation: `mp/bt_keyboard.py`, `mp/emulator_menu_bt.py`, `mp/main_entry.py`.
+
+---
+
 ## See Also
 
 - Feature-by-feature usage: `usage_guide_en.md`

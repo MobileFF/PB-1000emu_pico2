@@ -19,9 +19,42 @@
 # ports/rp2/CMakeLists.txt before the MICROPY_PY_BLUETOOTH checks are
 # evaluated) rather than by editing the shared board file, so the override
 # stays local to this project's build.
-set(MICROPY_PY_BLUETOOTH OFF)
-set(MICROPY_BLUETOOTH_BTSTACK OFF)
-set(MICROPY_PY_BLUETOOTH_CYW43 OFF)
+#
+# Exception: PB1000_ENABLE_BT (cmake option; default ON for RPI_PICO2_W,
+# OFF otherwise) keeps the board's Bluetooth for the BLE keyboard
+# (mp/bt_keyboard.py, src/modbt_sm.c). It costs about 7 KB of GC heap.
+# It also turns on MicroPython's BLE pairing/bonding, which the rp2 port
+# enables only for NimBLE. That define goes into MICROPY_DEF_BOARD (applied
+# to the firmware target later in ports/rp2/CMakeLists.txt) rather than
+# add_compile_definitions(), so the QSTR pre-pass sees it too.
+if(MICROPY_BOARD STREQUAL "RPI_PICO2_W")
+    set(_pb1000_bt_default ON)
+else()
+    set(_pb1000_bt_default OFF)
+endif()
+option(PB1000_ENABLE_BT "Keep the board's Bluetooth (BTstack) for the BLE keyboard" ${_pb1000_bt_default})
+if(NOT PB1000_ENABLE_BT)
+    set(MICROPY_PY_BLUETOOTH OFF)
+    set(MICROPY_BLUETOOTH_BTSTACK OFF)
+    set(MICROPY_PY_BLUETOOTH_CYW43 OFF)
+elseif(MICROPY_PY_BLUETOOTH AND MICROPY_BLUETOOTH_BTSTACK)
+    list(APPEND MICROPY_DEF_BOARD MICROPY_PY_BLUETOOTH_ENABLE_PAIRING_BONDING=1)
+endif()
+
+# PB1000_ENABLE_BT_CLASSIC: also support Bluetooth Classic (BR/EDR) HID
+# keyboards (src/modbt_classic.c). BTstack's Classic code is turned on with
+# ENABLE_CLASSIC through MICROPY_DEF_BOARD, which reaches every BTstack
+# source compiled into the firmware (MicroPython's btstack_config_common.h
+# itself leaves ENABLE_CLASSIC commented out); the Classic sources BTstack
+# needs for a HID host are added to hd61700_lib below.
+# Default: same as PB1000_ENABLE_BT (ON for RPI_PICO2_W). Costs about 24 KB
+# of flash and 4 KB of GC heap on top of BLE.
+option(PB1000_ENABLE_BT_CLASSIC "Bluetooth Classic HID keyboards (needs PB1000_ENABLE_BT)" ${_pb1000_bt_default})
+set(PB1000_BT_CLASSIC OFF)
+if(PB1000_ENABLE_BT AND PB1000_ENABLE_BT_CLASSIC AND MICROPY_PY_BLUETOOTH AND MICROPY_BLUETOOTH_BTSTACK)
+    set(PB1000_BT_CLASSIC ON)
+    list(APPEND MICROPY_DEF_BOARD ENABLE_CLASSIC MAX_NR_HID_HOST_CONNECTIONS=1)
+endif()
 # ------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------
@@ -154,6 +187,10 @@ target_sources(hd61700_lib INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/modlcd_controller.c
     ${CMAKE_CURRENT_LIST_DIR}/modusb_host.c
     ${CMAKE_CURRENT_LIST_DIR}/moddotds64.c
+    # BLE pairing helper; a stub unless built with BTstack pairing support.
+    ${CMAKE_CURRENT_LIST_DIR}/modbt_sm.c
+    # Bluetooth Classic keyboard host; a stub unless PB1000_BT_CLASSIC.
+    ${CMAKE_CURRENT_LIST_DIR}/modbt_classic.c
     # dvi_display.c/moddvi_display.c are always compiled (every board),
     # but reduce to a tiny no-op stub (dvi_display.c's #else branch)
     # unless PB1000_BOARD_PIZERO is actually defined -- kept unconditional
@@ -421,6 +458,18 @@ target_compile_definitions(usb_host_core_lib PRIVATE
 # If pico_pio_usb ever allocates via malloc outside of usb_host_core_lib, then
 # consider adding overrides specifically to that target's sources instead of
 # globally.
+
+# BTstack Classic sources for the HID host (src/modbt_classic.c). Not in
+# MicroPython's extmod/btstack/btstack.cmake, which is BLE only.
+if(PB1000_BT_CLASSIC)
+    set(_pb1000_btstack ${MICROPY_DIR}/lib/btstack/src)
+    target_sources(hd61700_lib INTERFACE
+        ${_pb1000_btstack}/classic/hid_host.c
+        ${_pb1000_btstack}/classic/sdp_client.c
+        ${_pb1000_btstack}/classic/sdp_util.c
+        ${_pb1000_btstack}/btstack_hid.c
+    )
+endif()
 
 # ============================================================
 # 3) Link everything into the usermod

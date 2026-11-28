@@ -2410,6 +2410,67 @@ static mp_obj_t mod_get_held_cursor_key(void) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(mod_get_held_cursor_key_obj, mod_get_held_cursor_key);
 
+// Keyboard input from sources other than the USB host (e.g. a Bluetooth
+// keyboard driven from Python). Codes are USB HID usage IDs, so these go
+// through the same keymap as a USB keyboard.
+
+// module.inject_usb_key(code, pressed)
+static mp_obj_t mod_inject_usb_key(mp_obj_t code_obj, mp_obj_t pressed_obj) {
+  c_kb_process_usb_key((uint8_t)mp_obj_get_int(code_obj), mp_obj_is_true(pressed_obj));
+  return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(mod_inject_usb_key_obj, mod_inject_usb_key);
+
+// module.inject_kbd_report(buf)
+// buf: 8-byte boot keyboard report (modifier, reserved, 6 key codes).
+// Diffs against the previous report and sends key press/release events.
+// Separate state from the USB host's, so both keyboards can be used at
+// once. Pass bytes(8) to release every key held by this source.
+// c_kb_inject_boot_report() is the same for C callers (modbt_classic.c).
+static uint8_t ext_kbd_prev_report[8];
+
+void c_kb_inject_boot_report(const uint8_t *r) {
+  uint8_t *prev = ext_kbd_prev_report;
+
+  // ErrorRollOver (too many keys held): keep the current state.
+  if (r[2] == 0x01) {
+    return;
+  }
+
+  uint8_t changed_mod = r[0] ^ prev[0];
+  for (int i = 0; i < 8; i++) {
+    if (changed_mod & (1 << i)) {
+      c_kb_process_usb_key(0xE0 + i, (r[0] >> i) & 1);
+    }
+  }
+  for (int i = 2; i < 8; i++) {
+    uint8_t key = r[i];
+    if (key < 0x04) continue;
+    bool is_new = true;
+    for (int j = 2; j < 8; j++) if (key == prev[j]) { is_new = false; break; }
+    if (is_new) c_kb_process_usb_key(key, true);
+  }
+  for (int i = 2; i < 8; i++) {
+    uint8_t key = prev[i];
+    if (key < 0x04) continue;
+    bool released = true;
+    for (int j = 2; j < 8; j++) if (key == r[j]) { released = false; break; }
+    if (released) c_kb_process_usb_key(key, false);
+  }
+  memcpy(prev, r, 8);
+}
+
+static mp_obj_t mod_inject_kbd_report(mp_obj_t buf_obj) {
+  mp_buffer_info_t bi;
+  mp_get_buffer_raise(buf_obj, &bi, MP_BUFFER_READ);
+  if (bi.len < 8) {
+    mp_raise_ValueError(MP_ERROR_TEXT("report must be 8 bytes"));
+  }
+  c_kb_inject_boot_report((const uint8_t *)bi.buf);
+  return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(mod_inject_kbd_report_obj, mod_inject_kbd_report);
+
 /* hd61700.steer_next_key_int(row)
  * Steer the next KEY_INT pulse to fire for the given keyboard row.
  * Used by cursor-key repeat: after a synthetic press_row_ki(), the ROM's IA
@@ -2700,6 +2761,10 @@ static const mp_rom_map_elem_t hd61700_module_globals_table[] = {
      MP_ROM_PTR(&mod_get_last_key_obj)},
     {MP_ROM_QSTR(MP_QSTR_get_held_cursor_key),
      MP_ROM_PTR(&mod_get_held_cursor_key_obj)},
+    {MP_ROM_QSTR(MP_QSTR_inject_usb_key),
+     MP_ROM_PTR(&mod_inject_usb_key_obj)},
+    {MP_ROM_QSTR(MP_QSTR_inject_kbd_report),
+     MP_ROM_PTR(&mod_inject_kbd_report_obj)},
     {MP_ROM_QSTR(MP_QSTR_steer_next_key_int),
      MP_ROM_PTR(&mod_steer_next_key_int_obj)},
     {MP_ROM_QSTR(MP_QSTR_press_row_ki),

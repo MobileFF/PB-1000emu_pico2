@@ -195,6 +195,28 @@ The emulator maps USB HID scancodes to the PB-1000 13×12 key matrix.
 
 Holding an arrow key triggers automatic cursor movement after an initial delay of approximately 400 ms. The emulator synthesises release/re-press cycles against the ROM's KEY_INT ISR to produce the repeat effect.
 
+### Bluetooth Keyboards (Pico 2 W only)
+
+On a Raspberry Pi Pico 2 W you can use Bluetooth keyboards (both BLE and Bluetooth Classic).
+The plain Pico 2 and the RP2350-PiZero have no radio chip and cannot. Keys map the same way as on a
+USB keyboard.
+
+- **Pairing**: choose Win+F7 → **Bluetooth** → **Pair New Keyboard**, then put the keyboard in pairing
+  mode. If a passkey (6 digits) or PIN (4 digits) appears on the screen, type it on the keyboard and
+  press Enter. Pairing ends after 3 minutes without a keyboard (ESC on a USB keyboard cancels). A
+  connected Bluetooth keyboard is disconnected while pairing.
+- **Reconnecting**: a paired keyboard connects by itself after boot when you press a key. No new
+  pairing is needed.
+- **How many**: up to 4 keyboards are remembered (in `/bt_keyboards.json` on the Pico's flash); one is
+  connected at a time. Pairing a 5th forgets the oldest.
+- **Removing**: Win+F7 → **Bluetooth** → **Remove (keyboard name)**.
+- **If you pair the keyboard again from its own side**: some keyboards use a new address every time
+  they are paired, so a new pairing replaces any remembered keyboard with the same name.
+- **Without a USB keyboard**: set `pair_on_boot = true` in the `[bluetooth]` section of `pb1000.ini`.
+  The pairing screen then opens at the end of boot when no remembered keyboard is connected (it
+  closes as soon as a remembered keyboard connects). See the [Configuration Guide](config_guide_en.md).
+- Bluetooth Classic keyboards are found only if their Class of Device says "keyboard".
+
 ---
 
 ## 4. Touch Interface and FuncKeyBar

@@ -90,6 +90,12 @@ This builds the **PIO-USB host mode** (keyboard on GP4/GP5, USB-C port as a CDC 
 default (`src/micropython.cmake`'s `option(USE_PIO_USB ... ON)`). See "8. USB Keyboard" in the
 [Hardware Guide](hardware_guide_en.md) for wiring.
 
+For the Pico 2 W (`BOARD=RPI_PICO2_W`), **Bluetooth keyboard support (BLE and Classic)** is also
+built in by default (`src/micropython.cmake`'s `PB1000_ENABLE_BT` and `PB1000_ENABLE_BT_CLASSIC`,
+both ON by default for RPI_PICO2_W and OFF for other boards). It costs about 11 KB of GC heap. To
+leave it out, run the cmake configure step separately, as for `USE_PIO_USB=OFF` below, with
+`-DPB1000_ENABLE_BT=OFF` (or `-DPB1000_ENABLE_BT_CLASSIC=OFF` to leave out Classic only).
+
 **To build the previous configuration (native USB host only, USB-C port is keyboard-only)**:
 
 **Never pass `CMAKE_ARGS="..."` directly on the `make` command line.** Under GNU Make's

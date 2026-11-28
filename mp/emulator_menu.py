@@ -50,13 +50,26 @@ def _badge(on):
     return (" ON", _S_ON) if on else ("OFF", _S_OFF)
 
 
+def _bt_supported():
+    """True on firmware with Bluetooth (Pico 2 W BT build)."""
+    try:
+        import bluetooth  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 def _build_top_items():
     """Top-level menu: one row per category, plus Exit."""
-    return [
+    items = [
         {'id': 'cat_toggles', 'label': 'Toggles', 'badge': '>', 'badge_color': _FTR},
         {'id': 'cat_storage', 'label': 'Storage', 'badge': '>', 'badge_color': _FTR},
         {'id': 'cat_display', 'label': 'Display', 'badge': '>', 'badge_color': _FTR},
         {'id': 'cat_system',  'label': 'System',  'badge': '>', 'badge_color': _FTR},
+    ]
+    if _bt_supported():
+        items.append({'id': 'cat_bt', 'label': 'Bluetooth', 'badge': '>', 'badge_color': _FTR})
+    return items + [
         {'type': 'separator'},
         {'id': 'exit', 'label': 'Exit'},
     ]
@@ -548,6 +561,15 @@ def _dispatch_top(item_id, system, display, fkbar, cfg, state):
             lambda iid, items, cur: _dispatch_system(iid, system, display),
         )
         return "", closed
+    if item_id == 'cat_bt':
+        gc.collect()  # on-demand compile needs contiguous heap
+        import emulator_menu_bt as _bt
+        closed = _run_menu(
+            display, "-- BLUETOOTH KEYBOARD --", "Enter:select  ESC:back",
+            _bt.build_items,
+            lambda iid, items, cur: _bt.dispatch(iid, system, display),
+        )
+        return "", closed
     return "", False
 
 
@@ -593,13 +615,7 @@ def show_emulator_menu(system, display, fkbar, joystick_input, cfg, boot_status=
         '_joy_saved': None,
     }
 
-    hdmi_mirror = None
-    if getattr(system, '_hdmi_enabled', False):
-        hdmi_mirror = _create_hdmi_mirror(display, system.lcd)
-        if hdmi_mirror is not None:
-            display = hdmi_mirror
-        # else: allocation failed (see hdmi_menu_mirror.create()) — fall
-        # back to the real display for this session, same as HDMI disabled.
+    hdmi_mirror, display = _open_menu_display(system, display)
 
     try:
         _run_menu(
@@ -623,6 +639,25 @@ def show_emulator_menu(system, display, fkbar, joystick_input, cfg, boot_status=
         print("EMULATOR MENU: closing after MemoryError (%s)" % e)
         gc.collect()
 
+    _close_menu_display(system, display, fkbar, boot_status, hdmi_mirror)
+
+    return {'joystick_input': state['joystick_input']}
+
+
+def _open_menu_display(system, display):
+    """Returns (hdmi_mirror or None, display to draw the menu on)."""
+    hdmi_mirror = None
+    if getattr(system, '_hdmi_enabled', False):
+        hdmi_mirror = _create_hdmi_mirror(display, system.lcd)
+        if hdmi_mirror is not None:
+            display = hdmi_mirror
+        # else: allocation failed (see hdmi_menu_mirror.create()) — fall
+        # back to the real display for this session, same as HDMI disabled.
+    return hdmi_mirror, display
+
+
+def _close_menu_display(system, display, fkbar, boot_status, hdmi_mirror):
+    """Put the emulator screen back after a full-screen menu."""
     if hdmi_mirror is not None:
         # HDMI受信側は種別(ゲーム画面/メニュー/ベゼル)ごとに直前の表示領域を
         # 独立して覚えており、ゲーム画面側のフレームはメニュー側の領域を
@@ -651,4 +686,19 @@ def show_emulator_menu(system, display, fkbar, joystick_input, cfg, boot_status=
 
     system.force_full_redraw()
 
-    return {'joystick_input': state['joystick_input']}
+
+def show_bt_pairing(system, display, fkbar, kbd, boot_status=None):
+    """Bluetooth keyboard pairing screen on its own (for [bluetooth]
+    pair_on_boot). A remembered keyboard reconnecting also closes it.
+    Returns the result message."""
+    hdmi_mirror, display = _open_menu_display(system, display)
+    msg = ""
+    try:
+        gc.collect()
+        import emulator_menu_bt as _bt
+        msg = _bt.run_pairing_screen(display, kbd, accept_known=True)
+    except MemoryError as e:
+        print("BT PAIRING: closing after MemoryError (%s)" % e)
+        gc.collect()
+    _close_menu_display(system, display, fkbar, boot_status, hdmi_mirror)
+    return msg

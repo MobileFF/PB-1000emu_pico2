@@ -1,8 +1,8 @@
 # PB-1000 エミュレータ for Raspberry Pi Pico 2
 
 Raspberry Pi Pico 2 (RP2350) で動作する、カシオ PB-1000 ポケットコンピュータのエミュレータです。
-**Raspberry Pi Pico 2 W** を推奨します（無印 Pico 2 でも動作しますが、WiFi チップがないため
-NTP による時刻同期のみ利用できません。他の機能に制限はありません）。
+**Raspberry Pi Pico 2 W** を推奨します（無印 Pico 2 でも動作しますが、無線チップがないため
+NTP による時刻同期、PC Link の WiFi 接続、Bluetooth キーボードは利用できません。他の機能に制限はありません）。
 
 ## 概要
 
@@ -13,7 +13,7 @@ HD61700 CPUを搭載したカシオのポケットコンピュータ PB-1000 を
 - **高性能 CPU コア**: HD61700 CPUの命令セットを C 言語で実装。
 - **MicroPython フレームワーク**: 周辺ロジックを MicroPython で記述しており、カスタマイズが容易。
 - **モダンな表示サポート**: ILI9341 (320x240) / ST7796 (480x320) の TFT LCD に対応（`pb1000.ini` で選択）。タッチインターフェース (XPT2046) を統合。
-- **外部キーボード対応**: HID USB キーボード (Host モード) による入力をサポート。
+- **外部キーボード対応**: HID USB キーボード (Host モード) と、Bluetooth キーボード（BLE / Classic、Pico 2 W のみ）による入力をサポート。
 - **ストレージ**: SD カードをサポート。RAM 状態の保存、復元、スクリーンショットの保存、仮想FDDのディスクイメージ操作が可能。
 - **状態管理**: RAM およびレジスタの状態を保存・復元するステートセーブ機能を搭載。
 - **通信**: PIO UART による仮想 RS-232Cの通信をサポート。
@@ -27,7 +27,7 @@ HD61700 CPUを搭載したカシオのポケットコンピュータ PB-1000 を
  
 ## クイックスタート
 
-1.  **ハードウェア**: Raspberry Pi Pico 2 W(推奨。無印 Pico 2 でも動作しますが NTP 時刻同期のみ利用不可)、ILI9341 または ST7796 の LCD、(任意) SD カードモジュールを用意します。詳細は [Hardware Guide](doc/hardware_guide.md) を参照してください。
+1.  **ハードウェア**: Raspberry Pi Pico 2 W(推奨。無印 Pico 2 でも動作しますが NTP 時刻同期・WiFi・Bluetooth キーボードは利用不可)、ILI9341 または ST7796 の LCD、(任意) SD カードモジュールを用意します。詳細は [Hardware Guide](doc/hardware_guide.md) を参照してください。
 2.  **ビルド**: カスタム MicroPython ファームウェアをコンパイルします。詳細は [Build Guide](doc/build_guide.md) を参照してください。
 3.  **書き込み**: 生成された `firmware_pb1000_pico2w.uf2`（Pico 2 W）または `firmware_pb1000_pico2.uf2`（無印 Pico 2）を実機に合わせてコピーします。
 4.  **セットアップ**: `mp/` ディレクトリの Python ファイルと ROM イメージを `/roms/` または `/sd/` にアップロードします。詳細は [Usage Guide](doc/usage_guide.md) を参照してください。
