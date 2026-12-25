@@ -149,6 +149,27 @@ behavior).
 
 ---
 
+## MD-100 disk image utility (`tools/md100.py`)
+
+`tools/md100.py` is a Python port of `md100.c` by **Marcus von Cube**, part
+of his [CASsette IO Utilities](https://www.mvcsys.de/doc/casioutil.html)
+([casutil.zip](https://www.mvcsys.de/download/casutil.zip)). It is a PC-side
+tool and is not part of the firmware.
+
+The author's documentation states: "This is free software, licensed under
+the GNU General Public License. The software is provided as is." The
+archive includes the text of GPL version 2 as `COPYING`, but no version
+number is specified for the program itself. Section 9 of GPL version 2
+allows the recipient to choose any published version in that case, and this
+project uses it under **GPL version 3 or later** (see [LICENSE](LICENSE)).
+
+The port was made for this project in 2026; the changes are listed at the
+top of the file. The original package also contains `dosdisk.c` (direct
+floppy access under DOS, contributed by Piotr Piatek) and uses LibDsk by
+John Elliott. Neither is included in or used by the port.
+
+---
+
 ## Build-time dependencies (linked into `firmware.uf2`, not vendored in this repository)
 
 The compiled firmware bundles the following components at build time.

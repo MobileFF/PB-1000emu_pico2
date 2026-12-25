@@ -2,7 +2,24 @@
 """
 md100.py - Casio MD-100 Floppy Disk Image Utility
 
-Python port of the md100 C utility by Marcus von Cube.
+Python port of the md100 C utility (md100.c) by Marcus von Cube, part of
+"CASsette IO Utilities": https://www.mvcsys.de/doc/casioutil.html
+
+Original md100.c: written by Marcus von Cube, 2006-2015. Released as free
+software under the GNU General Public License (no version specified).
+Python port and modifications: Copyright (C) 2026 MobileFF.
+
+This is a modified version, not the original program:
+  2026-05-19  ported from C to Python
+  2026-05-27  ASCII BASIC text is stored as a sequential file, not type B
+  2026-09-16  corrected the BASIC token table against the PB-1000 ROM
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+file in the root of this repository for details.
+
 Handles floppy disk images for Casio PB-1000 / PB-2000C MD-100 drives.
 
 Usage:
